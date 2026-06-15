@@ -1,0 +1,48 @@
+{
+  "navigation": {
+    "home": "मुख्य डॅशबोर्ड",
+    "citizens": "नागरिक यादी",
+    "families": "कुटुंब विश्लेषण",
+    "booths": "बूथ आकडेवारी",
+    "surveys": "सर्वेक्षण आणि जनमत",
+    "grievances": "तक्रार निवारण",
+    "schemes": "शासकीय योजना",
+    "analytics": "भौगोलिक विश्लेषण",
+    "ai_insights": "AI शोध निष्कर्ष",
+    "export": "निर्यात केंद्र",
+    "settings": "प्रशासकीय नियंत्रण"
+  },
+  "dashboard": {
+    "total_citizens": "एकूण नागरिक",
+    "total_voters": "एकूण मतदार",
+    "male_voters": "पुरुष मतदार",
+    "female_voters": "महिला मतदार",
+    "youth_voters": "युवा मतदार (१८-२५)",
+    "senior_citizens": "ज्येष्ठ नागरिक (६०+)",
+    "family_count": "एकूण कुटुंबे",
+    "influence_count": "प्रभावी कुटुंबे",
+    "resolved_grievances": "सुटलेल्या तक्रारी",
+    "pending_grievances": "प्रलंबित तक्रारी"
+  },
+  "search": {
+    "placeholder": "नाव, मोबाईल, घर क्रमांक, गाव, बूथ किंवा मतदार आयडीने शोधा...",
+    "btn_text": "शोधा",
+    "advanced": "प्रगत शोध"
+  },
+  "buttons": {
+    "save": "जतन करा",
+    "cancel": "रद्द करा",
+    "export_pdf": "PDF निर्यात करा",
+    "export_excel": "Excel निर्यात करा",
+    "import_data": "डेटा आयात करा",
+    "sync_sheet": "Google Sheet सिंक करा"
+  },
+  "crm": {
+    "personal_details": "वैयक्तिक तपशील",
+    "family_details": "कौटुंबिक माहिती",
+    "survey_history": "सर्वेक्षण इतिहास",
+    "grievance_status": "तक्रार सद्यस्थिती",
+    "eligible_schemes": "पात्र शासकीय योजना",
+    "interaction_timeline": "संवाद टाइमलाईन"
+  }
+}

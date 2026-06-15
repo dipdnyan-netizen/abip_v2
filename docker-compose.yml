@@ -1,0 +1,117 @@
+# ABIP V2 - Production Docker Compose Deployment File
+# services: Next.js, FastAPI, PostgreSQL, n8n, Ollama AI, Metabase
+
+version: '3.8'
+
+services:
+  # १. डेटाबेस सेवा (PostgreSQL DB)
+  postgres_db:
+    image: postgres:15-alpine
+    container_name: abip_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-abip_secure_2026}
+      POSTGRES_DB: ${DB_NAME:-abip_citizen_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d abip_citizen_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # २. स्थानिक एआय इंजिन (Ollama AI)
+  ollama_ai:
+    image: ollama/ollama:latest
+    container_name: abip_ollama
+    restart: always
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    # जर GPU उपलब्ध असेल तर ते वापरण्यासाठी (पर्यायी):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # ३. बॅकएंड एपीआय (FastAPI Application)
+  fastapi_backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: abip_backend
+    restart: always
+    environment:
+      DATABASE_URL: postgresql://postgres:abip_secure_2026@postgres_db:5432/abip_citizen_db
+      OLLAMA_HOST: http://ollama_ai:11434
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+      ollama_ai:
+        condition: service_started
+
+  # ४. फ्रंटएंड ॲप्लिकेशन (Next.js - Client Portal)
+  nextjs_frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: abip_frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://fastapi_backend:8000
+    depends_on:
+      - fastapi_backend
+
+  # ५. ऑटोमेशन इंजिन (n8n Automation)
+  n8n_automation:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: abip_n8n
+    restart: always
+    ports:
+      - "5678:5678"
+    environment:
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=postgres_db
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_DATABASE=abip_citizen_db
+      - DB_POSTGRESDB_USER=postgres
+      - DB_POSTGRESDB_PASSWORD=abip_secure_2026
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  # ६. डॅशबोर्ड व्हिज्युअलायझेशन (Metabase)
+  metabase_analytics:
+    image: metabase/metabase:latest
+    container_name: abip_metabase
+    restart: always
+    ports:
+      - "30000:3000"
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: abip_citizen_db
+      MB_DB_PORT: 5432
+      MB_DB_USER: postgres
+      MB_DB_PASS: abip_secure_2026
+      MB_DB_HOST: postgres_db
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  ollama_data:
+  n8n_data:

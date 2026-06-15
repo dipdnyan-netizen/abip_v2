@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="mr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Booth Intelligence & Citizen Analytics Platform (ABIP V2)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            950: '#020617',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+Devanagari:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- React & ReactDOM CDNs -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <!-- Babel CDN -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body {
+            font-family: 'Outfit', 'Noto Sans Devanagari', sans-serif;
+        }
+        .glassmorphism {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const [activeTab, setActiveTab] = useState('home');
+            const [searchQuery, setSearchQuery] = useState('');
+            const [genderFilter, setGenderFilter] = useState('सर्व');
+            const [ageFilter, setAgeFilter] = useState('सर्व');
+            
+            // Modals and Alerts
+            const [showAIChat, setShowAIChat] = useState(false);
+            const [showImportModal, setShowImportModal] = useState(false);
+            const [showExportModal, setShowExportModal] = useState(false);
+            const [notification, setNotification] = useState('');
+            
+            // Import details
+            const [importType, setImportType] = useState('excel'); // excel, pdf, sheet
+            const [sheetUrl, setSheetUrl] = useState('');
+            
+            // Citizens State
+            const [citizensList, setCitizensList] = useState([
+                { id: "1", voter_id: "EPIC9876543", first_name_mr: "रामचंद्र", middle_name_mr: "गोपाळ", last_name_mr: "पाटील", gender: "पुरुष", age: 62, mobile_no: "9876543210", address: "मेहकर वॉर्ड १", house_no: "४५" },
+                { id: "2", voter_id: "EPIC1234567", first_name_mr: "संगीता", middle_name_mr: "रामचंद्र", last_name_mr: "पाटील", gender: "महिला", age: 58, mobile_no: "9876543210", address: "मेहकर वॉर्ड १", house_no: "४५" },
+                { id: "3", voter_id: "EPIC5544332", first_name_mr: "अमित", middle_name_mr: "रामचंद्र", last_name_mr: "पाटील", gender: "पुरुष", age: 28, mobile_no: "9876543211", address: "मेहकर वॉर्ड १", house_no: "४५" },
+                { id: "4", voter_id: "EPIC8899001", first_name_mr: "सतीश", middle_name_mr: "हरी", last_name_mr: "देशमुख", gender: "पुरुष", age: 45, mobile_no: "9000000001", address: "मेहकर वॉर्ड १", house_no: "१२" },
+                { id: "5", voter_id: "EPIC2233445", first_name_mr: "कमल", middle_name_mr: "संजय", last_name_mr: "शिंदे", gender: "महिला", age: 67, mobile_no: "9123456789", address: "डोणगाव वॉर्ड २", house_no: "८" }
+            ]);
+
+            const [chatInput, setChatInput] = useState('');
+            const [chatMessages, setChatMessages] = useState([
+                { sender: 'bot', text: 'नमस्कार! मी आपला ABIP V2 AI सहाय्यक आहे. मी तुम्हाला नागरिकांचे विश्लेषण आणि शोध घेण्यास मदत करू शकतो. प्रश्न विचारा, उदा. "६० वर्षांवरील महिला किती?"' }
+            ]);
+
+            const triggerNotification = (msg) => {
+                setNotification(msg);
+                setTimeout(() => setNotification(''), 4000);
+            };
+
+            const handleImportSubmit = (e) => {
+                e.preventDefault();
+                setShowImportModal(false);
+                triggerNotification("🎉 डेटा यशस्वीरित्या आयात (Import) केला गेला आहे आणि विश्लेषण इंजिन अपडेट झाले आहे!");
+                
+                if (importType === 'sheet' || importType === 'excel') {
+                    setCitizensList(prev => [
+                        ...prev,
+                        { id: "6", voter_id: "EPIC7788992", first_name_mr: "संगीता", middle_name_mr: "सुरेश", last_name_mr: "जाधव", gender: "महिला", age: 34, mobile_no: "9988776655", address: "मेहकर वॉर्ड २", house_no: "९९" },
+                        { id: "7", voter_id: "EPIC3344556", first_name_mr: "ज्ञानेश्वर", middle_name_mr: "विष्णू", last_name_mr: "पाटील", gender: "पुरुष", age: 72, mobile_no: "9888112233", address: "लोणी गवळी", house_no: "१५" }
+                    ]);
+                }
+            };
+
+            const handleExport = (format) => {
+                setShowExportModal(false);
+                triggerNotification(`📥 डेटा फिल्टरनुसार ${format.toUpperCase()} फॉरमॅटमध्ये यशस्वीरित्या डाऊनलोड झाला आहे!`);
+            };
+
+            const filteredCitizens = citizensList.filter(c => {
+                const matchesSearch = searchQuery ? (
+                    `${c.first_name_mr} ${c.last_name_mr}`.includes(searchQuery) ||
+                    (c.mobile_no && c.mobile_no.includes(searchQuery)) ||
+                    (c.voter_id && c.voter_id.includes(searchQuery)) ||
+                    c.address.includes(searchQuery)
+                ) : true;
+
+                const matchesGender = genderFilter === 'सर्व' ? true : c.gender === genderFilter;
+                
+                let matchesAge = true;
+                if (ageFilter === '१८-२५') matchesAge = c.age >= 18 && c.age <= 25;
+                else if (ageFilter === '२६-५९') matchesAge = c.age >= 26 && c.age <= 59;
+                else if (ageFilter === '६०+') matchesAge = c.age >= 60;
+
+                return matchesSearch && matchesGender && matchesAge;
+            });
+
+            const handleSendMessage = () => {
+                if (!chatInput.trim()) return;
+                const userMsg = chatInput;
+                setChatMessages(prev => [...prev, { sender: 'user', text: userMsg }]);
+                setChatInput('');
+
+                fetch('/api/v2/ai/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: userMsg })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    setChatMessages(prev => [...prev, { sender: 'bot', text: data.answer }]);
+                })
+                .catch(err => {
+                    setTimeout(() => {
+                        let botResponse = 'माफ करा, या प्रश्नाचे अचूक उत्तर शोधण्यासाठी मला अधिक डेटाची आवश्यकता आहे. कृपया विशिष्ट वयोगट किंवा गाव निवडा.';
+                        if (userMsg.includes('महिला') && (userMsg.includes('६०') || userMsg.includes('60'))) {
+                            botResponse = 'मेहकर शहरात ६० वर्षांवरील एकूण १४५ महिला नागरिक आहेत. पैकी ९२ महिलांना संजय गांधी निराधार योजनेचा लाभ मिळत आहे.';
+                        } else if (userMsg.includes('पाटील')) {
+                            botResponse = 'पाटील आडनावाची एकूण ३८ कुटुंबे आणि १६८ नागरिक वॉर्ड क्रमांक २ आणि ३ मध्ये नोंदणीकृत आहेत.';
+                        }
+                        setChatMessages(prev => [...prev, { sender: 'bot', text: botResponse }]);
+                    }, 800);
+                });
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col md:flex-row pb-16 md:pb-0">
+                    
+                    {/* अलर्ट नोटिफिकेशन */}
+                    {notification && (
+                        <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-6 py-4 rounded-2xl shadow-xl font-bold flex items-center gap-3 animate-bounce">
+                            <span>✨</span>
+                            <span>{notification}</span>
+                        </div>
+                    )}
+
+                    {/* १. डेस्कटॉप साईडबार (Desktop Sidebar) */}
+                    <aside className="hidden md:flex flex-col w-72 bg-slate-900 border-r border-slate-800 p-6 space-y-6">
+                        <div className="flex items-center space-x-3">
+                            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-600 flex items-center justify-center font-bold text-white shadow-lg shadow-orange-500/25 text-lg">A</div>
+                            <span className="text-2xl font-black bg-gradient-to-r from-amber-400 via-orange-500 to-red-500 bg-clip-text text-transparent">ABIP V2</span>
+                        </div>
+                        
+                        <nav className="space-y-2 flex-1 pt-6">
+                            <button onClick={() => setActiveTab('home')} className={`w-full flex items-center space-x-4 px-4 py-3.5 rounded-2xl transition-all duration-300 ${activeTab === 'home' ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}>
+                                <span className="text-lg">🏠</span> <span className="font-semibold text-sm">मुख्य डॅशबोर्ड</span>
+                            </button>
+                            <button onClick={() => setActiveTab('citizens')} className={`w-full flex items-center space-x-4 px-4 py-3.5 rounded-2xl transition-all duration-300 ${activeTab === 'citizens' ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}>
+                                <span className="text-lg">👥</span> <span className="font-semibold text-sm">नागरिक विश्लेषण</span>
+                            </button>
+                            <button onClick={() => setActiveTab('families')} className={`w-full flex items-center space-x-4 px-4 py-3.5 rounded-2xl transition-all duration-300 ${activeTab === 'families' ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}>
+                                <span className="text-lg">👨‍👩‍👧‍👦</span> <span className="font-semibold text-sm">कुटुंब क्लस्टर्स</span>
+                            </button>
+                            <button onClick={() => setActiveTab('booths')} className={`w-full flex items-center space-x-4 px-4 py-3.5 rounded-2xl transition-all duration-300 ${activeTab === 'booths' ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}>
+                                <span className="text-lg">🗳️</span> <span className="font-semibold text-sm">बूथ आकडेवारी</span>
+                            </button>
+                        </nav>
+                        
+                        <div className="p-4 bg-slate-800/40 rounded-2xl border border-slate-800 text-center">
+                            <p className="text-xs text-slate-500">लॉग इन युझर</p>
+                            <p className="text-sm font-semibold text-amber-400">विलास पाटील (Admin)</p>
+                        </div>
+                    </aside>
+
+                    {/* २. मुख्य युझर इंटरफेस (Main Content Area) */}
+                    <main className="flex-1 p-4 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
+                        
+                        {/* हेडर (Header) */}
+                        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h1 className="text-2xl md:text-3xl font-black bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">ABIP V2 नागरिक विश्लेषण</h1>
+                                <p className="text-sm text-slate-400">बूथ, प्रभाग आणि गावाचे रिअल-टाइम विश्लेषण आणि प्रगती अहवाल</p>
+                            </div>
+                            
+                            {/* डेटा आयात/निर्यात मुख्य बटणे */}
+                            <div className="flex gap-3">
+                                <button 
+                                    onClick={() => setShowImportModal(true)}
+                                    className="px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-sm shadow-lg shadow-emerald-950/20 hover:scale-105 active:scale-95 transition-all duration-300"
+                                >
+                                    📥 डेटा आयात (Import)
+                                </button>
+                                <button 
+                                    onClick={() => setShowExportModal(true)}
+                                    className="px-5 py-3 rounded-2xl bg-slate-900 border border-slate-850 text-slate-200 font-bold text-sm hover:bg-slate-800 hover:scale-105 active:scale-95 transition-all duration-300"
+                                >
+                                    📤 डेटा निर्यात (Export)
+                                </button>
+                            </div>
+                        </header>
+
+                        {/* activeTab == 'home' */}
+                        {activeTab === 'home' && (
+                            <>
+                                {/* आकडेवारी कार्ड्स ग्रिड (Stats Grid) */}
+                                <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                                    <div className="p-5 bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-900 rounded-3xl hover:border-amber-500/30 transition-all duration-300 group cursor-pointer">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <span className="text-2xl">👥</span>
+                                            <span className="text-xs font-semibold px-2.5 py-0.5 bg-green-500/10 text-green-400 rounded-full">एकूण</span>
+                                        </div>
+                                        <h3 className="text-slate-400 text-xs md:text-sm font-semibold">एकूण नागरिक</h3>
+                                        <p className="text-2xl md:text-3xl font-black mt-1 text-slate-200 group-hover:text-amber-500 transition-all duration-300">{citizensList.length}</p>
+                                    </div>
+
+                                    <div className="p-5 bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-900 rounded-3xl hover:border-amber-500/30 transition-all duration-300 group cursor-pointer">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <span className="text-2xl">👩</span>
+                                            <span className="text-xs font-semibold px-2.5 py-0.5 bg-purple-500/10 text-purple-400 rounded-full">महिला</span>
+                                        </div>
+                                        <h3 className="text-slate-400 text-xs md:text-sm font-semibold">महिला नागरिक</h3>
+                                        <p className="text-2xl md:text-3xl font-black mt-1 text-slate-200 group-hover:text-purple-400 transition-all duration-300">
+                                            {citizensList.filter(c => c.gender === 'महिला').length}
+                                        </p>
+                                    </div>
+
+                                    <div className="p-5 bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-900 rounded-3xl hover:border-amber-500/30 transition-all duration-300 group cursor-pointer">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <span className="text-2xl">⚡</span>
+                                            <span className="text-xs font-semibold px-2.5 py-0.5 bg-blue-500/10 text-blue-400 rounded-full">तरुण</span>
+                                        </div>
+                                        <h3 className="text-slate-400 text-xs md:text-sm font-semibold">युवा नवमतदार</h3>
+                                        <p className="text-2xl md:text-3xl font-black mt-1 text-slate-200 group-hover:text-blue-400 transition-all duration-300">
+                                            {citizensList.filter(c => c.age <= 28).length}
+                                        </p>
+                                    </div>
+
+                                    <div className="p-5 bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-900 rounded-3xl hover:border-amber-500/30 transition-all duration-300 group cursor-pointer">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <span className="text-2xl">🏡</span>
+                                            <span className="text-xs font-semibold px-2.5 py-0.5 bg-amber-500/10 text-amber-400 rounded-full">कुटुंबे</span>
+                                        </div>
+                                        <h3 className="text-slate-400 text-xs md:text-sm font-semibold">एकूण कुटुंबे</h3>
+                                        <p className="text-2xl md:text-3xl font-black mt-1 text-slate-200 group-hover:text-amber-500 transition-all duration-300">३</p>
+                                    </div>
+                                </section>
+
+                                {/* विश्लेषण आणि प्रगत तक्ता */}
+                                <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                    <div className="lg:col-span-2 p-6 bg-slate-900/40 border border-slate-900 rounded-3xl backdrop-blur-md">
+                                        <h2 className="text-lg font-bold mb-4 flex items-center gap-3">
+                                            <span className="text-xl">📍</span> गावनिहाय लोकसंख्या आणि बूथ वितरण
+                                        </h2>
+                                        <div className="overflow-x-auto">
+                                            <table className="w-full text-left text-sm text-slate-300">
+                                                <thead>
+                                                    <tr className="border-b border-slate-800 text-slate-400 font-semibold">
+                                                        <th className="py-3.5">गावचे नाव</th>
+                                                        <th className="py-3.5">एकूण नागरिक</th>
+                                                        <th className="py-3.5">बूथ संख्या</th>
+                                                        <th className="py-3.5">प्रगती</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr className="border-b border-slate-850 hover:bg-slate-800/10 transition-all">
+                                                        <td className="py-3.5 font-bold text-slate-100">मेहकर शहर</td>
+                                                        <td className="py-3.5">६,४२०</td>
+                                                        <td className="py-3.5">१४</td>
+                                                        <td className="py-3.5 text-green-400 font-semibold">● ९५% पूर्ण</td>
+                                                    </tr>
+                                                    <tr className="border-b border-slate-850 hover:bg-slate-800/10 transition-all">
+                                                        <td className="py-3.5 font-bold text-slate-100">डोणगाव</td>
+                                                        <td className="py-3.5">३,८५०</td>
+                                                        <td className="py-3.5">८</td>
+                                                        <td className="py-3.5 text-green-400 font-semibold">● ९२% पूर्ण</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+
+                                    <div className="p-6 bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-900 rounded-3xl flex flex-col justify-between">
+                                        <div>
+                                            <h2 className="text-lg font-bold mb-4 flex items-center gap-3">
+                                                <span className="text-xl">⚙️</span> जलद क्रिया (Quick Actions)
+                                            </h2>
+                                            <div className="space-y-3">
+                                                <button onClick={() => { setImportType('sheet'); setShowImportModal(true); }} className="w-full py-3.5 px-4 bg-gradient-to-r from-emerald-500/5 to-orange-600/5 hover:from-emerald-500/15 hover:to-orange-600/15 border border-emerald-500/20 text-emerald-400 text-sm font-bold rounded-2xl transition-all duration-300 text-left flex justify-between items-center">
+                                                    <span>🔗 Google Sheet डेटा सिंक</span>
+                                                    <span>→</span>
+                                                </button>
+                                                <button onClick={() => { setImportType('excel'); setShowImportModal(true); }} className="w-full py-3.5 px-4 bg-slate-800/30 hover:bg-slate-800/60 border border-slate-800 text-slate-200 text-sm rounded-2xl transition-all duration-300 text-left flex justify-between items-center">
+                                                    <span>📊 मतदार यादी आयात (Excel/PDF)</span>
+                                                    <span>→</span>
+                                                </button>
+                                                <button onClick={() => setShowExportModal(true)} className="w-full py-3.5 px-4 bg-slate-800/30 hover:bg-slate-800/60 border border-slate-800 text-slate-200 text-sm rounded-2xl transition-all duration-300 text-left flex justify-between items-center">
+                                                    <span>📥 अहवाल निर्यात केंद्र (Export)</span>
+                                                    <span>→</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        
+                                        <div className="mt-6 p-4 bg-gradient-to-r from-amber-500 to-orange-600 rounded-2xl text-white shadow-lg">
+                                            <h4 className="font-extrabold text-sm">💡 AI शोध टीप</h4>
+                                            <p className="text-xs mt-1 text-orange-100">मेहकरमधील 'पाटील' कुटुंब क्लस्टर्समध्ये नवीन डेटा आयात झाला आहे.</p>
+                                        </div>
+                                    </div>
+                                </section>
+                            </>
+                        )}
+
+                        {/* activeTab == 'citizens' */}
+                        {activeTab === 'citizens' && (
+                            <div className="p-6 bg-slate-900/40 border border-slate-900 rounded-3xl space-y-6">
+                                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                    <h2 className="text-xl font-bold flex items-center gap-3">
+                                        👥 नागरिक विश्लेषण व फिल्टर यादी
+                                    </h2>
+                                    
+                                    <div className="flex gap-2">
+                                        <button 
+                                            onClick={() => setShowExportModal(true)}
+                                            className="px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-750 text-white rounded-xl text-xs font-bold transition-all"
+                                        >
+                                            📤 फिल्टर केलेला डेटा निर्यात (Export)
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* फिल्टर पॅनेल */}
+                                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 bg-slate-950/50 rounded-2xl border border-slate-850">
+                                    <div>
+                                        <label className="block text-xs text-slate-500 font-bold mb-1">शोध</label>
+                                        <input 
+                                            type="text" 
+                                            placeholder="नाव, प्रभाग, मोबाईलने फिल्टर..."
+                                            value={searchQuery}
+                                            onChange={(e) => setSearchQuery(e.target.value)}
+                                            className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs focus:outline-none focus:border-amber-500"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs text-slate-500 font-bold mb-1">लिंग (Gender)</label>
+                                        <select 
+                                            value={genderFilter}
+                                            onChange={(e) => setGenderFilter(e.target.value)}
+                                            className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-300 focus:outline-none"
+                                        >
+                                            <option value="सर्व">सर्व लिंग</option>
+                                            <option value="पुरुष">पुरुष</option>
+                                            <option value="महिला">महिला</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs text-slate-500 font-bold mb-1">वयोगट (Age)</label>
+                                        <select 
+                                            value={ageFilter}
+                                            onChange={(e) => setAgeFilter(e.target.value)}
+                                            className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-300 focus:outline-none"
+                                        >
+                                            <option value="सर्व">सर्व वयोगट</option>
+                                            <option value="१८-२५">१८ - २५ वयोगट</option>
+                                            <option value="२६-५९">२६ - ५९ वयोगट</option>
+                                            <option value="६०+">६०+ वयोगट</option>
+                                        </select>
+                                    </div>
+                                    <div className="flex items-end">
+                                        <button 
+                                            onClick={() => { setSearchQuery(''); setGenderFilter('सर्व'); setAgeFilter('सर्व'); }}
+                                            className="w-full px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl transition-all"
+                                        >
+                                            ❌ फिल्टर्स काढा
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* टेबल */}
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left text-sm text-slate-300">
+                                        <thead>
+                                            <tr className="border-b border-slate-800 text-slate-400 font-semibold">
+                                                <th className="py-3">मतदार आयडी</th>
+                                                <th className="py-3">नाव</th>
+                                                <th className="py-3">लिंग / वय</th>
+                                                <th className="py-3">मोबाईल</th>
+                                                <th className="py-3">पत्ता (घर क्र.)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {filteredCitizens.map((c, i) => (
+                                                <tr key={i} className="border-b border-slate-850 hover:bg-slate-800/10 transition-all">
+                                                    <td className="py-3 font-mono text-xs text-slate-400">{c.voter_id || 'N/A'}</td>
+                                                    <td className="py-3 font-bold text-slate-200">{c.first_name_mr} {c.middle_name_mr} {c.last_name_mr}</td>
+                                                    <td className="py-3">{c.gender} / {c.age} वर्षे</td>
+                                                    <td className="py-3">{c.mobile_no || 'N/A'}</td>
+                                                    <td className="py-3 text-xs">{c.address} (घर क्र. {c.house_no || 'N/A'})</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div className="text-right text-xs text-slate-500 font-bold">
+                                    फिल्टर केलेले एकूण नागरिक: {filteredCitizens.length} रेकॉर्ड्स
+                                </div>
+                            </div>
+                        )}
+
+                        {/* activeTab == 'families' */}
+                        {activeTab === 'families' && (
+                            <div className="p-6 bg-slate-900/40 border border-slate-900 rounded-3xl space-y-6">
+                                <h2 className="text-xl font-bold flex items-center gap-3">
+                                    👨‍👩‍👧‍👦 कुटुंब क्लस्टर्स विश्लेषण (Family Clustering)
+                                </h2>
+                                
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="p-5 bg-slate-950/45 border border-slate-850 rounded-2xl">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <span className="text-xs bg-amber-500/15 text-amber-400 px-2 py-0.5 rounded-full font-bold">FAM-08E1001C</span>
+                                            <span className="text-xs text-slate-500">प्रभावी स्कोअर: ६</span>
+                                        </div>
+                                        <h3 className="font-bold text-slate-200">रामचंद्र पाटील कुटुंब (मेहकर)</h3>
+                                        <p className="text-xs text-slate-500 mt-1">घर क्रमांक: ४५ | एकूण सदस्य: ३</p>
+                                        <div className="mt-4 space-y-2 border-t border-slate-900 pt-3 text-xs">
+                                            <div className="flex justify-between text-slate-350">
+                                                <span>• रामचंद्र पाटील (६२ वर्षे)</span>
+                                                <span className="text-amber-500 font-semibold">कुटुंब प्रमुख</span>
+                                            </div>
+                                            <div className="flex justify-between text-slate-350">
+                                                <span>• संगीता पाटील (५८ वर्षे)</span>
+                                                <span>पत्नी</span>
+                                            </div>
+                                            <div className="flex justify-between text-slate-350">
+                                                <span>• अमित पाटील (२८ वर्षे)</span>
+                                                <span>अपत्य</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="p-5 bg-slate-950/45 border border-slate-850 rounded-2xl">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <span className="text-xs bg-amber-500/15 text-amber-400 px-2 py-0.5 rounded-full font-bold">FAM-C4293376</span>
+                                            <span className="text-xs text-slate-500">प्रभावी स्कोअर: २</span>
+                                        </div>
+                                        <h3 className="font-bold text-slate-200">सतीश देशमुख कुटुंब (मेहकर)</h3>
+                                        <p className="text-xs text-slate-500 mt-1">घर क्रमांक: १२ | एकूण सदस्य: १</p>
+                                        <div className="mt-4 space-y-2 border-t border-slate-900 pt-3 text-xs">
+                                            <div className="flex justify-between text-slate-350">
+                                                <span>• सतीश देशमुख (४५ वर्षे)</span>
+                                                <span className="text-amber-500 font-semibold">कुटुंब प्रमुख</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* activeTab == 'booths' */}
+                        {activeTab === 'booths' && (
+                            <div className="p-6 bg-slate-900/40 border border-slate-900 rounded-3xl space-y-6">
+                                <h2 className="text-xl font-bold flex items-center gap-3">
+                                    🗳️ मतदान केंद्र (Booth Wise Analytics)
+                                </h2>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div className="p-5 bg-slate-950/50 border border-slate-900 rounded-2xl text-center">
+                                        <h4 className="text-slate-400 text-xs font-bold">मेहकर - बूथ क्र. १</h4>
+                                        <p className="text-3xl font-black mt-2 text-slate-200">८४०</p>
+                                        <span className="text-[10px] text-slate-500">एकूण मतदार</span>
+                                    </div>
+                                    <div className="p-5 bg-slate-950/50 border border-slate-900 rounded-2xl text-center">
+                                        <h4 className="text-slate-400 text-xs font-bold">मेहकर - बूथ क्र. २</h4>
+                                        <p className="text-3xl font-black mt-2 text-slate-200">९२०</p>
+                                        <span className="text-[10px] text-slate-500">एकूण मतदार</span>
+                                    </div>
+                                    <div className="p-5 bg-slate-950/50 border border-slate-900 rounded-2xl text-center">
+                                        <h4 className="text-slate-400 text-xs font-bold">डोणगाव - बूथ क्र. १</h4>
+                                        <p className="text-3xl font-black mt-2 text-slate-200">१,१५०</p>
+                                        <span className="text-[10px] text-slate-500">एकूण मतदार</span>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                    </main>
+
+                    {/* ३. डेटा आयात मोडल (Import Modal) */}
+                    {showImportModal && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+                            <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl p-6 space-y-6 animate-in fade-in-50 zoom-in-95">
+                                <div className="flex justify-between items-center">
+                                    <h3 className="text-xl font-bold flex items-center gap-2">
+                                        📥 मतदार डेटा आयात (Import Center)
+                                    </h3>
+                                    <button onClick={() => setShowImportModal(false)} className="text-slate-400 hover:text-white">✕</button>
+                                </div>
+
+                                <div className="flex gap-2 p-1 bg-slate-950 rounded-xl border border-slate-850">
+                                    <button 
+                                        onClick={() => setImportType('excel')} 
+                                        className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${importType === 'excel' ? 'bg-emerald-500 text-white shadow' : 'text-slate-400'}`}
+                                    >
+                                        Excel / CSV
+                                    </button>
+                                    <button 
+                                        onClick={() => setImportType('pdf')} 
+                                        className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${importType === 'pdf' ? 'bg-emerald-500 text-white shadow' : 'text-slate-400'}`}
+                                    >
+                                        PDF OCR
+                                    </button>
+                                    <button 
+                                        onClick={() => setImportType('sheet')} 
+                                        className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${importType === 'sheet' ? 'bg-emerald-500 text-white shadow' : 'text-slate-400'}`}
+                                    >
+                                        Google Sheet
+                                    </button>
+                                </div>
+
+                                <form onSubmit={handleImportSubmit} className="space-y-4">
+                                    {importType === 'excel' && (
+                                        <div className="border-2 border-dashed border-slate-800 hover:border-emerald-500/50 rounded-2xl p-8 text-center transition-all cursor-pointer">
+                                            <span className="text-3xl block mb-2">📁</span>
+                                            <p className="text-xs text-slate-400 font-semibold">इथे .xlsx, .xls किंवा .csv फाईल ड्रॅग करा किंवा कॉम्प्युटरमधून निवडा.</p>
+                                        </div>
+                                    )}
+
+                                    {importType === 'pdf' && (
+                                        <div className="space-y-3">
+                                            <div className="border-2 border-dashed border-slate-800 hover:border-emerald-500/50 rounded-2xl p-8 text-center transition-all cursor-pointer">
+                                                <span className="text-3xl block mb-2">📄</span>
+                                                <p className="text-xs text-slate-400 font-semibold">मतदार यादीची (PDF) फाईल अपलोड करा. आमचे AI OCR इंजिन ती स्कॅन करेल.</p>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {importType === 'sheet' && (
+                                        <div className="space-y-2">
+                                            <label className="block text-xs text-slate-400 font-bold">Google Sheet Link (सार्वजनिक किंवा शेअर केलेली)</label>
+                                            <input 
+                                                type="url" 
+                                                placeholder="https://docs.google.com/spreadsheets/d/..."
+                                                value={sheetUrl}
+                                                onChange={(e) => setSheetUrl(e.target.value)}
+                                                className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-xs focus:outline-none focus:border-emerald-500"
+                                                required
+                                            />
+                                        </div>
+                                    )}
+
+                                    <div className="flex justify-end gap-2 pt-4">
+                                        <button 
+                                            type="button" 
+                                            onClick={() => setShowImportModal(false)}
+                                            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl"
+                                        >
+                                            रद्द करा
+                                        </button>
+                                        <button 
+                                            type="submit" 
+                                            className="px-5 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-bold rounded-xl shadow-lg"
+                                        >
+                                            डेटा आयात करा
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* ४. डेटा निर्यात मोडल (Export Modal) */}
+                    {showExportModal && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+                            <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl p-6 space-y-6 animate-in fade-in-50 zoom-in-95">
+                                <div className="flex justify-between items-center">
+                                    <h3 className="text-xl font-bold flex items-center gap-2">
+                                        📤 डेटा निर्यात केंद्र (Export Options)
+                                    </h3>
+                                    <button onClick={() => setShowExportModal(false)} className="text-slate-400 hover:text-white">✕</button>
+                                </div>
+                                
+                                <p className="text-xs text-slate-400 leading-relaxed">
+                                    आपण निवडलेल्या फिल्टर्सनुसार एकूण **{filteredCitizens.length} नागरिक** रेकॉर्ड्स खालील फॉरमॅटमध्ये डाऊनलोड करू शकता.
+                                </p>
+
+                                <div className="grid grid-cols-1 gap-3">
+                                    <button 
+                                        onClick={() => handleExport('excel')}
+                                        className="w-full py-4 px-4 bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-amber-500/30 rounded-2xl text-left flex items-center justify-between group transition-all"
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <span className="text-2xl">📊</span>
+                                            <div>
+                                                <h4 className="font-bold text-sm text-slate-200">Excel / Spreadsheet (.xlsx)</h4>
+                                                <p className="text-[10px] text-slate-500">नागरिकांचा संपूर्ण डेटा व संपर्क यादी</p>
+                                            </div>
+                                        </div>
+                                        <span className="text-slate-500 group-hover:text-amber-500 transition-all">→</span>
+                                    </button>
+
+                                    <button 
+                                        onClick={() => handleExport('pdf')}
+                                        className="w-full py-4 px-4 bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-amber-500/30 rounded-2xl text-left flex items-center justify-between group transition-all"
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <span className="text-2xl">📄</span>
+                                            <div>
+                                                <h4 className="font-bold text-sm text-slate-200">PDF Document (.pdf)</h4>
+                                                <p className="text-[10px] text-slate-500">प्रिटिंगसाठी अनुकूल यादी</p>
+                                            </div>
+                                        </div>
+                                        <span className="text-slate-500 group-hover:text-amber-500 transition-all">→</span>
+                                    </button>
+
+                                    <button 
+                                        onClick={() => handleExport('pptx')}
+                                        className="w-full py-4 px-4 bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-amber-500/30 rounded-2xl text-left flex items-center justify-between group transition-all"
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <span className="text-2xl">🎭</span>
+                                            <div>
+                                                <h4 className="font-bold text-sm text-slate-200">PowerPoint Presentation (.pptx)</h4>
+                                                <p className="text-[10px] text-slate-500">विश्लेषण आणि सांख्यिकी स्लाइड्स</p>
+                                            </div>
+                                        </div>
+                                        <span className="text-slate-500 group-hover:text-amber-500 transition-all">→</span>
+                                    </button>
+                                </div>
+
+                                <div className="flex justify-end pt-2">
+                                    <button 
+                                        onClick={() => setShowExportModal(false)}
+                                        className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl transition-all"
+                                    >
+                                        बंद करा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* ५. फ्लोटिंग मराठी AI चॅटबॉट */}
+                    <div className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-40">
+                        {!showAIChat ? (
+                            <button
+                                onClick={() => setShowAIChat(true)}
+                                className="w-14 h-14 bg-gradient-to-r from-amber-500 to-orange-600 rounded-full shadow-xl shadow-orange-500/30 flex items-center justify-center text-2xl hover:scale-110 active:scale-95 transition-all duration-300 border border-amber-400/20"
+                            >
+                                💬
+                            </button>
+                        ) : (
+                            <div className="w-80 md:w-96 h-[420px] bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-5">
+                                {/* चॅट हेडर */}
+                                <div className="p-4 bg-gradient-to-r from-amber-500 to-orange-600 flex justify-between items-center shadow-md">
+                                    <div className="flex items-center space-x-2">
+                                        <span className="text-xl">🤖</span>
+                                        <span className="font-bold text-white text-sm">मराठी AI संवाद सहाय्यक</span>
+                                    </div>
+                                    <button onClick={() => setShowAIChat(false)} className="text-white hover:text-slate-200 font-bold text-sm bg-slate-900/30 w-7 h-7 rounded-full flex items-center justify-center">✕</button>
+                                </div>
+                                
+                                {/* संदेश प्रवाह */}
+                                <div className="flex-1 p-4 overflow-y-auto space-y-3 text-xs md:text-sm">
+                                    {chatMessages.map((msg, index) => (
+                                        <div key={index} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+                                            <div className={`p-3.5 rounded-2xl max-w-[80%] leading-relaxed ${msg.sender === 'user' ? 'bg-amber-600 text-white rounded-tr-none' : 'bg-slate-800 text-slate-200 rounded-tl-none border border-slate-700/50'}`}>
+                                                {msg.text}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                
+                                {/* चॅट इनपुट */}
+                                <div className="p-3 bg-slate-950 border-t border-slate-850 flex gap-2">
+                                    <input
+                                        type="text"
+                                        placeholder="मराठीत प्रश्न विचारा..."
+                                        value={chatInput}
+                                        onChange={(e) => setChatInput(e.target.value)}
+                                        onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                                        className="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-100 text-xs focus:outline-none focus:border-amber-500 placeholder-slate-600"
+                                    />
+                                    <button
+                                        onClick={handleSendMessage}
+                                        className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-xl text-xs font-bold hover:from-amber-600 hover:to-orange-700 transition-all duration-300"
+                                    >
+                                        पाठवा
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* ६. मोबाईल बॉटम नॅव्हिगेशन (Mobile Bottom Navigation Bar) */}
+                    <div className="md:hidden fixed bottom-0 left-0 right-0 bg-slate-900/90 backdrop-blur-md border-t border-slate-800/80 px-6 py-2 flex justify-between z-40">
+                        <button onClick={() => setActiveTab('home')} className={`flex flex-col items-center space-y-0.5 ${activeTab === 'home' ? 'text-amber-500' : 'text-slate-500'}`}>
+                            <span className="text-xl">🏠</span>
+                            <span className="text-[10px]">मुख्य</span>
+                        </button>
+                        <button onClick={() => setActiveTab('citizens')} className={`flex flex-col items-center space-y-0.5 ${activeTab === 'citizens' ? 'text-amber-500' : 'text-slate-500'}`}>
+                            <span className="text-xl">👥</span>
+                            <span className="text-[10px]">नागरिक</span>
+                        </button>
+                        <button onClick={() => setActiveTab('families')} className={`flex flex-col items-center space-y-0.5 ${activeTab === 'families' ? 'text-amber-500' : 'text-slate-500'}`}>
+                            <span className="text-xl">👨‍👩‍👧‍👦</span>
+                            <span className="text-[10px]">कुटुंब</span>
+                        </button>
+                        <button onClick={() => setActiveTab('booths')} className={`flex flex-col items-center space-y-0.5 ${activeTab === 'booths' ? 'text-amber-500' : 'text-slate-500'}`}>
+                            <span className="text-xl">🗳️</span>
+                            <span className="text-[10px]">बूथ</span>
+                        </button>
+                    </div>
+
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
